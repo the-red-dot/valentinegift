@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>יום אהבה שמח!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&family=Varela+Round&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background-color: #ffe4e6;
+            overflow-x: hidden;
+            height: 100vh; /* Mobile viewport fix */
+        }
+
+        /* Floating Hearts Animation */
+        .heart {
+            position: fixed;
+            top: -10%;
+            color: #ec4899;
+            opacity: 0.8;
+            animation: fall linear forwards;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(360deg);
+            }
+        }
+
+        /* Chat Bubbles */
+        .message-enter {
+            animation: popIn 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Reveal Card */
+        .reveal-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid #f9a8d4;
+            box-shadow: 0 10px 25px -5px rgba(236, 72, 153, 0.4);
+        }
+
+        /* Custom Scrollbar */
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background-color: #fbcfe8;
+            border-radius: 10px;
+        }
+
+        /* Music Player Button Pulse */
+        .pulse-btn {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(236, 72, 153, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen relative">
+
+    <!-- Background Music (User interaction required to start) -->
+    <audio id="bgMusic" loop>
+        <source src="https://cs1.mp3.pm/download/46640770/VjVJcE16anBzcThWWUdPOXVSaVhKM3A3VXp2OU1pWGhqNFQxOEhEcU9GRkNFMFBINC94OTdhTHpkY3ZDRFY0NTZHYXMrRTk1enZOcEdCNGU5ZlhQa1hjc3p4bkYyRnpvTWVZMkM1TDZWZWgvejNHQWRKL3UwRzFyODlwQWhTZlk/Edsheeran_-_thinking_out_loud_(mp3.pm).mp3" type="audio/mp3">
+    </audio>
+
+    <!-- Header -->
+    <header class="bg-pink-500 text-white p-4 shadow-lg z-20 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-pink-500 text-xl shadow-inner">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg leading-tight">הקופידון של גרה</h1>
+                <p class="text-xs text-pink-100 opacity-90">מחובר • מקליד...</p>
+            </div>
+        </div>
+        <button id="musicToggle" class="w-10 h-10 bg-pink-600 rounded-full flex items-center justify-center shadow-md focus:outline-none transition transform active:scale-90">
+            <i class="fas fa-volume-mute"></i>
+        </button>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto p-4 space-y-4 chat-container z-10 relative pb-24">
+        <!-- Messages will be injected here -->
+        
+        <!-- Welcome Message -->
+        <div class="flex justify-start message-enter">
+            <div class="bg-white text-gray-800 p-4 rounded-2xl rounded-tr-none shadow-sm max-w-[85%] border border-pink-100">
+                <p>היי אהובה! ❤️<br>גרה הכין לך הפתעה ליום האהבה, אבל אני לא מגלה כל כך מהר... 😉<br>בואי נשחק חם-קר! תנחשי מה המתנה?</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Typing Indicator (Hidden by default) -->
+    <div id="typingIndicator" class="hidden absolute bottom-20 right-6 z-10 bg-white px-4 py-2 rounded-full shadow-md border border-pink-100">
+        <div class="flex gap-1">
+            <div class="w-2 h-2 bg-pink-400 rounded-full typing-dot"></div>
+            <div class="w-2 h-2 bg-pink-400 rounded-full typing-dot"></div>
+            <div class="w-2 h-2 bg-pink-400 rounded-full typing-dot"></div>
+        </div>
+    </div>
+
+    <!-- Input Area -->
+    <footer class="bg-white p-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-20 flex gap-2 items-center">
+        <input type="text" id="userInput" placeholder="נחשי כאן..." class="flex-1 bg-gray-100 text-gray-800 rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-pink-400 transition" autocomplete="off">
+        <button id="sendBtn" class="bg-pink-500 text-white w-12 h-12 rounded-full flex items-center justify-center shadow-lg hover:bg-pink-600 transition transform active:scale-90 disabled:opacity-50">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </footer>
+
+    <!-- Reveal Modal (Hidden initially) -->
+    <div id="revealModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-500">
+        <div class="reveal-card w-[90%] max-w-md p-6 rounded-3xl text-center transform scale-90 transition-transform duration-500 relative overflow-hidden">
+            <!-- Confetti Canvas -->
+            <canvas id="confetti" class="absolute inset-0 pointer-events-none"></canvas>
+
+            <h2 class="text-3xl font-bold text-pink-600 mb-2 font-['Varela_Round']">ישששש! 🎉</h2>
+            <p class="text-gray-600 mb-6">צדקת! הנה המתנה שלך...</p>
+            
+            <div class="relative w-48 mx-auto mb-6 shadow-2xl rotate-3 transition hover:rotate-0 duration-300">
+                <!-- Placeholder for Book Cover if external image fails -->
+                <div class="aspect-[2/3] bg-gray-200 rounded-lg overflow-hidden relative">
+                    <img src="https://images-evrit.yit.co.il/Images/Products/newcovers/ason_yefefe_master.jpg" 
+                         alt="Beautiful Disaster" 
+                         class="w-full h-full object-cover"
+                         onerror="this.src='https://placehold.co/400x600/pink/white?text=Beautiful+Disaster';">
+                </div>
+            </div>
+
+            <div class="bg-pink-50 rounded-xl p-4 text-right text-sm text-gray-700 space-y-2 border border-pink-200">
+                <div class="flex justify-between border-b border-pink-200 pb-2">
+                    <span class="font-bold">תאריך הזמנה:</span>
+                    <span>13.02.2026</span>
+                </div>
+                <div class="flex justify-between border-b border-pink-200 pb-2">
+                    <span class="font-bold">מספר הזמנה:</span>
+                    <span class="font-mono bg-white px-1 rounded">142101183</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="font-bold">איסוף:</span>
+                    <span class="text-xs bg-pink-200 text-pink-800 px-2 py-1 rounded-full">סטימצקי ביג כרמיאל</span>
+                </div>
+            </div>
+
+            <p class="mt-4 text-xs text-gray-500 italic">
+                *ההזמנה עדיין לא מוכנה, תקבלי הודעה ברגע שהיא תגיע לסניף!
+            </p>
+
+            <div class="mt-6 pt-4 border-t border-gray-100">
+                <p class="text-2xl font-bold text-pink-500 font-['Varela_Round']">יום אהבה שמח! ❤️</p>
+                <p class="text-sm text-gray-400 mt-1">- גרה -</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+        // CONFIGURATION
+        const apiKey = ""; // Environment handles this
+        // Use user provided key logic if running locally or use fallback
+        const userProvidedKey = "AIzaSyC6sS9mYiNep58cTeGpbJ4XVDJPtpgQBx8"; 
+        const activeKey = apiKey || userProvidedKey;
+
+        // MODEL CONFIGURATION
+        const PRIMARY_MODEL = "gemini-2.5-flash-preview-09-2025";
+        const FALLBACK_MODEL = "gemini-2.0-flash-lite-preview-02-05";
+
+        // STATE MANAGEMENT
+        let gameState = "start"; // start, book_known, reveal
+        let bookGuesses = 0;
+        const MAX_BOOK_GUESSES = 3;
+        
+        // DOM ELEMENTS
+        const chatContainer = document.getElementById('chatContainer');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const musicToggle = document.getElementById('musicToggle');
+        const bgMusic = document.getElementById('bgMusic');
+        const revealModal = document.getElementById('revealModal');
+
+        // AI SETUP
+        const genAI = new GoogleGenerativeAI(activeKey);
+
+        // CHAT HISTORY
+        let history = [
+            {
+                role: "user",
+                parts: [{ text: "System Context: You are a romantic, cute, and kitschy AI Cupid game show host. You are helping 'Gera' surprise his girlfriend. The secret gift is the book 'Beautiful Disaster' (אסון יפהפה). \n\nRules:\n1. Speak only in Hebrew.\n2. Be super enthusiastic, use emojis ❤️✨.\n3. Phase 1: Play 'Hot or Cold'. If she guesses general things, say if she is close. If she guesses 'Book' (ספר), output JSON state 'book_known'.\n4. Phase 2: Once she knows it's a book, ask her to guess WHICH book. Give hints about the plot (Travis Maddox, Abby, The Bet, College). You have 3 turns max. If she guesses correctly OR if she fails 3 times, output JSON state 'reveal'.\n\nIMPORTANT: Your response must ALWAYS be a JSON object with this format: { \"reply\": \"YOUR_TEXT_HERE\", \"state\": \"CURRENT_STATE\" }. The state can be 'playing', 'book_known', or 'reveal'." }]
+            },
+            {
+                role: "model",
+                parts: [{ text: "{\"reply\": \"היי אהובה! ❤️ גרה הכין לך הפתעה ליום האהבה, אבל אני לא מגלה כל כך מהר... 😉 בואי נשחק חם-קר! תנחשי מה המתנה?\", \"state\": \"playing\"}" }]
+            }
+        ];
+
+        // FUNCTIONS
+
+        function addMessage(text, isUser = false) {
+            const div = document.createElement('div');
+            div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} message-enter mb-4`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = isUser 
+                ? 'bg-pink-500 text-white p-4 rounded-2xl rounded-tl-none shadow-md max-w-[85%]' 
+                : 'bg-white text-gray-800 p-4 rounded-2xl rounded-tr-none shadow-sm max-w-[85%] border border-pink-100';
+            
+            bubble.innerHTML = text.replace(/\n/g, '<br>');
+            div.appendChild(bubble);
+            chatContainer.appendChild(div);
+            
+            // Auto scroll
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function handleUserMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // UI Updates
+            userInput.value = '';
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            addMessage(text, true);
+            typingIndicator.classList.remove('hidden');
+
+            // History Update Logic
+            if (gameState === "book_known") {
+                bookGuesses++;
+                if (bookGuesses >= MAX_BOOK_GUESSES) {
+                    history.push({
+                        role: "user",
+                        parts: [{ text: `[System Note: This is guess number ${bookGuesses} for the book title. If this is the 3rd wrong guess, set state to 'reveal'. User guessed: ${text}]` }]
+                    });
+                } else {
+                    history.push({ role: "user", parts: [{ text: text }] });
+                }
+            } else {
+                history.push({ role: "user", parts: [{ text: text }] });
+            }
+
+            try {
+                // AI Call with Fallback
+                let result;
+                try {
+                    const modelPrimary = genAI.getGenerativeModel({ model: PRIMARY_MODEL });
+                    result = await modelPrimary.generateContent({
+                        contents: history,
+                        generationConfig: { responseMimeType: "application/json" }
+                    });
+                } catch (primaryError) {
+                    console.warn(`Primary model failed, switching to fallback ${FALLBACK_MODEL}`, primaryError);
+                    const modelFallback = genAI.getGenerativeModel({ model: FALLBACK_MODEL });
+                    result = await modelFallback.generateContent({
+                        contents: history,
+                        generationConfig: { responseMimeType: "application/json" }
+                    });
+                }
+
+                const response = result.response.text();
+                // Clean JSON if needed (Gemini sometimes adds markdown blocks)
+                const cleanJson = response.replace(/```json/g, '').replace(/```/g, '').trim();
+                const data = JSON.parse(cleanJson);
+
+                typingIndicator.classList.add('hidden');
+                addMessage(data.reply);
+                
+                // Update History
+                history.push({ role: "model", parts: [{ text: cleanJson }] });
+
+                // Handle States
+                if (data.state === "book_known" && gameState !== "book_known") {
+                    gameState = "book_known";
+                    // Add subtle visual cue maybe?
+                } else if (data.state === "reveal") {
+                    gameState = "reveal";
+                    setTimeout(triggerReveal, 2000); // Wait 2 seconds then show card
+                }
+
+            } catch (error) {
+                console.error("AI Error:", error);
+                typingIndicator.classList.add('hidden');
+                addMessage("אופס! הקופידון התעייף לרגע... תנסי שוב? 😅");
+            } finally {
+                if (gameState !== 'reveal') {
+                    userInput.disabled = false;
+                    sendBtn.disabled = false;
+                    userInput.focus();
+                }
+            }
+        }
+
+        function triggerReveal() {
+            const modal = document.getElementById('revealModal');
+            const card = modal.querySelector('.reveal-card');
+            
+            modal.classList.remove('hidden');
+            // Trigger reflow
+            void modal.offsetWidth; 
+            
+            modal.classList.remove('opacity-0');
+            card.classList.remove('scale-90');
+            card.classList.add('scale-100');
+            
+            startConfetti();
+        }
+
+        // Music Logic
+        let isPlaying = false;
+        musicToggle.addEventListener('click', () => {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicToggle.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                musicToggle.classList.remove('pulse-btn');
+            } else {
+                bgMusic.volume = 0.3;
+                bgMusic.play().then(() => {
+                    musicToggle.innerHTML = '<i class="fas fa-music"></i>';
+                    musicToggle.classList.add('pulse-btn');
+                }).catch(e => console.log("Audio interaction needed"));
+            }
+            isPlaying = !isPlaying;
+        });
+
+        // Event Listeners
+        sendBtn.addEventListener('click', handleUserMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleUserMessage();
+        });
+
+        // Floating Hearts
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = Math.random() > 0.5 ? '❤️' : '💖';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 3 + 2 + 's';
+            heart.style.fontSize = Math.random() * 20 + 10 + 'px';
+            document.body.appendChild(heart);
+
+            setTimeout(() => {
+                heart.remove();
+            }, 5000);
+        }
+
+        setInterval(createHeart, 300);
+
+        // Confetti Logic (Simple version)
+        function startConfetti() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const pieces = [];
+            for(let i=0; i<100; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                    size: Math.random() * 8 + 4,
+                    speed: Math.random() * 3 + 2
+                });
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speed;
+                    if(p.y > canvas.height) p.y = -10;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+    </script>
+</body>
+</html>
